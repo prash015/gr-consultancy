@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { useAppContext } from "../../context/AppContext";
+
 import {
   Box,
   Typography,
@@ -14,6 +16,12 @@ import {
   Button,
   TextField,
   Stack,
+  Chip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  MenuItem,
 } from "@mui/material";
 
 const initialClients = [
@@ -22,28 +30,50 @@ const initialClients = [
   { id: 3, name: "MNO Traders", gst: "27MNOAB4321K1Z9", phone: "9988776655", status: "Active" },
 ];
 
+const statusOptions = ["Active", "Pending", "Inactive"];
+
+const getStatusColor = (status) => {
+  switch (status) {
+    case "Active":
+      return "success";
+    case "Pending":
+      return "warning";
+    case "Inactive":
+      return "default";
+    default:
+      return "default";
+  }
+};
+
 export default function Clients() {
-  const [clients, setClients] = useState(initialClients);
+  const { clients, setClients } = useAppContext();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [deleteId, setDeleteId] = useState(null);
+
   const [form, setForm] = useState({ name: "", gst: "", phone: "", status: "Active" });
 
   const filteredClients = clients.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  const handleDelete = (id) => {
-    setClients(clients.filter((c) => c.id !== id));
+  const handleConfirmDelete = () => {
+    setClients(clients.filter((c) => c.id !== deleteId));
+    setDeleteId(null);
   };
 
-  const handleAddClient = () => {
-    const newClient = {
-      id: Date.now(),
-      ...form,
-    };
+  const handleSave = () => {
+    if (editingId) {
+      setClients(
+        clients.map((c) => (c.id === editingId ? { id: editingId, ...form } : c))
+      );
+    } else {
+      setClients([...clients, { id: Date.now(), ...form }]);
+    }
 
-    setClients([...clients, newClient]);
     setOpen(false);
+    setEditingId(null);
     setForm({ name: "", gst: "", phone: "", status: "Active" });
   };
 
@@ -63,13 +93,20 @@ export default function Clients() {
           >
             <TextField
               label="Search client..."
-              variant="outlined"
               size="small"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
 
-            <Button variant="contained" sx={{ backgroundColor: "#0B5ED7" }} onClick={() => setOpen(true)}>
+            <Button
+              variant="contained"
+              sx={{ backgroundColor: "#0B5ED7" }}
+              onClick={() => {
+                setEditingId(null);
+                setForm({ name: "", gst: "", phone: "", status: "Active" });
+                setOpen(true);
+              }}
+            >
               + Add Client
             </Button>
           </Stack>
@@ -92,15 +129,26 @@ export default function Clients() {
                     <TableCell>{client.name}</TableCell>
                     <TableCell>{client.gst}</TableCell>
                     <TableCell>{client.phone}</TableCell>
-                    <TableCell>{client.status}</TableCell>
+                    <TableCell>
+                      <Chip label={client.status} color={getStatusColor(client.status)} size="small" />
+                    </TableCell>
                     <TableCell align="right">
-                      <Button size="small" sx={{ mr: 1 }}>
+                      <Button
+                        size="small"
+                        sx={{ mr: 1 }}
+                        onClick={() => {
+                          setForm(client);
+                          setEditingId(client.id);
+                          setOpen(true);
+                        }}
+                      >
                         Edit
                       </Button>
+
                       <Button
                         size="small"
                         color="error"
-                        onClick={() => handleDelete(client.id)}
+                        onClick={() => setDeleteId(client.id)}
                       >
                         Delete
                       </Button>
@@ -113,15 +161,12 @@ export default function Clients() {
         </CardContent>
       </Card>
 
-      {/* Add Client Modal */}
+      {/* Add/Edit Modal */}
       {open && (
         <Box
           sx={{
             position: "fixed",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
+            inset: 0,
             backgroundColor: "rgba(0,0,0,0.3)",
             display: "flex",
             alignItems: "center",
@@ -131,7 +176,7 @@ export default function Clients() {
         >
           <Card sx={{ width: 400, borderRadius: 3, p: 2 }}>
             <Typography variant="h6" sx={{ mb: 2 }}>
-              Add New Client
+              {editingId ? "Edit Client" : "Add New Client"}
             </Typography>
 
             <TextField
@@ -158,15 +203,42 @@ export default function Clients() {
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
 
+            <TextField
+              select
+              fullWidth
+              label="Status"
+              margin="normal"
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value })}
+            >
+              {statusOptions.map((status) => (
+                <MenuItem key={status} value={status}>
+                  {status}
+                </MenuItem>
+              ))}
+            </TextField>
+
             <Stack direction="row" spacing={2} sx={{ mt: 2, justifyContent: "flex-end" }}>
               <Button onClick={() => setOpen(false)}>Cancel</Button>
-              <Button variant="contained" sx={{ backgroundColor: "#0B5ED7" }} onClick={handleAddClient}>
-                Save
-              </Button>
+              <Button variant="contained" onClick={handleSave}>Save</Button>
             </Stack>
           </Card>
         </Box>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={Boolean(deleteId)} onClose={() => setDeleteId(null)}>
+        <DialogTitle>Delete Client</DialogTitle>
+        <DialogContent>
+          <Typography>Are you sure you want to delete this client?</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteId(null)}>Cancel</Button>
+          <Button color="error" variant="contained" onClick={handleConfirmDelete}>
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

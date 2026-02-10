@@ -1,6 +1,18 @@
 import React from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { AppBar, Toolbar, Typography, Box, Drawer, List, ListItemButton, ListItemText, IconButton } from "@mui/material";
+import {
+  AppBar,
+  Toolbar,
+  Typography,
+  Box,
+  Drawer,
+  List,
+  ListItemButton,
+  ListItemText,
+  IconButton,
+  Button,
+  CssBaseline,
+} from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 
 const drawerWidth = 240;
@@ -23,17 +35,12 @@ export default function MainLayout() {
 
   const drawer = (
     <Box sx={{ textAlign: "center" }}>
-      <Typography
-        variant="h6"
-        sx={{ my: 2, fontWeight: "bold", color: "#0B5ED7" }}
-      >
+      <Typography variant="h6" sx={{ my: 2, fontWeight: "bold", color: "#0B5ED7" }}>
         GR Consultancy
       </Typography>
-
       <List>
         {menuItems.map((item) => {
           const active = location.pathname.startsWith(item.path);
-
           return (
             <ListItemButton
               key={item.label}
@@ -45,9 +52,7 @@ export default function MainLayout() {
                 borderRadius: 2,
                 backgroundColor: active ? "#E7F1FF" : "transparent",
                 color: active ? "#0B5ED7" : "#212529",
-                "&:hover": {
-                  backgroundColor: "#E7F1FF",
-                },
+                "&:hover": { backgroundColor: "#E7F1FF" },
               }}
             >
               <ListItemText primary={item.label} />
@@ -59,8 +64,10 @@ export default function MainLayout() {
   );
 
   return (
-    <Box sx={{ display: "flex", backgroundColor: "#F8F9FA", minHeight: "100vh" }}>
-      {/* Top Navbar */}
+    <Box sx={{ display: "flex", minHeight: "100vh" }}>
+      <CssBaseline /> {/* Normalizes CSS across browsers */}
+
+      {/* 🔵 APP BAR (Fixed Top) */}
       <AppBar
         position="fixed"
         sx={{
@@ -78,16 +85,17 @@ export default function MainLayout() {
           >
             <MenuIcon />
           </IconButton>
-
-          <Typography variant="h6" noWrap component="div">
+          <Typography variant="h6" sx={{ flexGrow: 1 }}>
             Subsidy Management Dashboard
           </Typography>
+          <Button color="inherit" onClick={() => window.location.href = "/login"}>
+            Logout
+          </Button>
         </Toolbar>
       </AppBar>
 
-      {/* Sidebar Drawer */}
+      {/* 🧱 SIDEBAR (Drawer) */}
       <Box component="nav" sx={{ width: { sm: drawerWidth }, flexShrink: { sm: 0 } }}>
-        {/* Mobile Drawer */}
         <Drawer
           variant="temporary"
           open={mobileOpen}
@@ -100,8 +108,6 @@ export default function MainLayout() {
         >
           {drawer}
         </Drawer>
-
-        {/* Desktop Drawer */}
         <Drawer
           variant="permanent"
           sx={{
@@ -114,14 +120,16 @@ export default function MainLayout() {
         </Drawer>
       </Box>
 
-      {/* Main Content */}
+      {/* 🟢 MAIN CONTENT AREA (The Real Fix) */}
       <Box
         component="main"
         sx={{
           flexGrow: 1,
           p: 3,
           width: { sm: `calc(100% - ${drawerWidth}px)` },
-          mt: 8,
+          mt: 8, // Push down below AppBar
+          backgroundColor: "#F8F9FA",
+          minHeight: "100vh",
         }}
       >
         <Outlet />
